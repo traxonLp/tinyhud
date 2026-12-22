@@ -1,5 +1,6 @@
 package de.traxonlp.tinyhud.editor;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import de.traxonlp.tinyhud.TinyHUD;
 import de.traxonlp.tinyhud.hud.HudElement;
 import de.traxonlp.tinyhud.hud.HudElements;
@@ -14,7 +15,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -48,14 +48,6 @@ public class HudEditorScreen extends Screen {
     private AddElementMenu openAddMenu;
     private StyleEditorPanel openPanel;
 
-    /**
-     * Swallow the single {@code charTyped} event that fires in the same GLFW poll
-     * cycle as the key press that opened this screen (the editor keybind).  Without
-     * this guard the keybind character (e.g. {@code ^} on some layouts) would appear
-     * as the first character in whichever search box is active.
-     */
-    private boolean suppressNextChar = false;
-
     private long openTime;
 
     public HudEditorScreen() {
@@ -69,8 +61,10 @@ public class HudEditorScreen extends Screen {
             openTime = System.currentTimeMillis();
             snapshot = HudLayout.get().snapshot();
             ensureAllPresent();
-            suppressNextChar = true;   // discard the char event from the opening keybind
         }
+        // SDL only delivers charTyped events (search boxes) while text input is active.
+        // Minecraft stops it again when the screen closes.
+        this.minecraft.textInputManager().startTextInput(this);
     }
 
     private void ensureAllPresent() {
@@ -185,19 +179,19 @@ public class HudEditorScreen extends Screen {
 
         HudElement hit = topmostElementAt(mouseX, mouseY);
 
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             openMenu    = null;
             openAddMenu = null;
             if (hit != null) {
                 openMenu = buildElementActionMenu(hit, (int) mouseX, (int) mouseY);
             } else {
                 openAddMenu = new AddElementMenu((int) mouseX, (int) mouseY,
-                        this.width, this.height, snapshot, this::showElement);
+                        this.width, this.height, snapshot, this::showElement, this::applyImport);
             }
             return true;
         }
 
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             // Resize grip takes priority over moving - check the corner handles first.
             HudElement resizeHit = topmostResizeHandleAt(mouseX, mouseY);
             if (resizeHit != null) {
@@ -291,12 +285,21 @@ public class HudEditorScreen extends Screen {
         }
     }
 
+    /** The import dialog doesn't block, so this may run after the editor was closed - save right away. */
+    private void applyImport(Map<Identifier, HudLayout.Entry> imported) {
+        snapshot.clear();
+        snapshot.putAll(imported);
+        openPanel = null;   // would keep editing an entry that is no longer in the snapshot
+        HudLayout.get().replaceWith(imported);
+        HudLayoutStorage.save();
+    }
+
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (openPanel != null && openPanel.mouseDragged(event.x(), event.y())) {
             return true;
         }
-        if (resizingId != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (resizingId != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             HudLayout.Entry e = snapshot.get(resizingId);
             if (e != null) {
                 // Scale relative to how far the cursor moved from the element origin since grab.
@@ -309,7 +312,7 @@ public class HudEditorScreen extends Screen {
             }
             return true;
         }
-        if (draggingId != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (draggingId != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             HudLayout.Entry entry = snapshot.get(draggingId);
             HudElement element = HudElements.byId(draggingId);
             if (entry != null && element != null) {
@@ -417,11 +420,11 @@ public class HudEditorScreen extends Screen {
         if (openPanel != null && openPanel.mouseReleased()) {
             return true;
         }
-        if (resizingId != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (resizingId != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             resizingId = null;
             return true;
         }
-        if (draggingId != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (draggingId != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             draggingId = null;
             snapGuideX = -1;
             snapGuideY = -1;
@@ -440,7 +443,6 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        if (suppressNextChar) { suppressNextChar = false; return false; }
         if (openAddMenu != null && openAddMenu.charTyped(event)) return true;
         if (openPanel   != null && openPanel.charTyped(event))   return true;
         return super.charTyped(event);

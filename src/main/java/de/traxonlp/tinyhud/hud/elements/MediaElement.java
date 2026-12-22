@@ -7,7 +7,7 @@ import de.traxonlp.tinyhud.hud.HudLayout;
 import de.traxonlp.tinyhud.media.MediaInfo;
 import de.traxonlp.tinyhud.media.MediaPoller;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;

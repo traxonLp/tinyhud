@@ -3,6 +3,8 @@ package de.traxonlp.tinyhud.osfont;
 import de.traxonlp.tinyhud.TinyHUD;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackMetadataResources;
+import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
@@ -16,6 +18,7 @@ import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @EventBusSubscriber(modid = TinyHUD.MODID, value = Dist.CLIENT)
 public final class OsFontRegistration {
@@ -51,13 +54,13 @@ public final class OsFontRegistration {
         PackSelectionConfig selectionConfig = new PackSelectionConfig(true, Pack.Position.TOP, true);
         Pack.ResourcesSupplier supplier = new Pack.ResourcesSupplier() {
             @Override
-            public net.minecraft.server.packs.PackResources openPrimary(PackLocationInfo info) {
+            public PackMetadataResources openMetadata(PackLocationInfo info) {
                 return resources;
             }
 
             @Override
-            public net.minecraft.server.packs.PackResources openFull(PackLocationInfo info, Pack.Metadata metadata) {
-                return resources;
+            public Stream<PackResources> openResources(PackLocationInfo info, Pack.Metadata metadata) {
+                return Stream.of(resources);
             }
         };
         event.addRepositorySource(consumer ->

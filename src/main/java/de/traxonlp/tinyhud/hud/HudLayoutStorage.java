@@ -5,9 +5,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.traxonlp.tinyhud.TinyHUD;
+import de.traxonlp.tinyhud.util.FileDialogs;
 import net.minecraft.resources.Identifier;
 import net.neoforged.fml.loading.FMLPaths;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public final class HudLayoutStorage {
     private static final String FILE_NAME = "tinyhud-layout.json";
@@ -56,43 +57,38 @@ public final class HudLayoutStorage {
 
     // Export / Import (native file dialogs)
 
-    /**
-     * Opens a native save dialog and writes the given layout to the chosen file (pretty-printed).
-     * Runs the dialog on the calling (render) thread - it blocks until the user confirms or cancels.
-     */
+    /** Opens a native save dialog and writes the given layout to the chosen file (pretty-printed). */
     public static void exportToFile(Map<Identifier, HudLayout.Entry> entries) {
-        try {
-            String chosen = TinyFileDialogs.tinyfd_saveFileDialog(
-                    "Export TinyHUD config", FILE_NAME, null, "JSON config");
-            if (chosen == null || chosen.isBlank()) return;   // cancelled
-            String json = new GsonBuilder().setPrettyPrinting().create().toJson(serialize(entries));
-            Files.writeString(Path.of(chosen), json);
-            TinyHUD.LOGGER.info("Exported TinyHUD config to {}", chosen);
-        } catch (Exception ex) {
-            TinyHUD.LOGGER.error("Failed to export TinyHUD config", ex);
-        }
+        // Serialize now: the dialog doesn't block, and the layout may change while it is open.
+        String json = new GsonBuilder().setPrettyPrinting().create().toJson(serialize(entries));
+        FileDialogs.save("Export TinyHUD config", FILE_NAME, path -> {
+            try {
+                Files.writeString(path, json);
+                TinyHUD.LOGGER.info("Exported TinyHUD config to {}", path);
+            } catch (Exception ex) {
+                TinyHUD.LOGGER.error("Failed to export TinyHUD config", ex);
+            }
+        });
     }
 
     /**
      * Opens a native open dialog and parses the chosen file.
-     * @return the parsed layout, or {@code null} if cancelled or the file was invalid.
+     * {@code onImported} is not called if the dialog is cancelled or the file is invalid.
      */
-    public static Map<Identifier, HudLayout.Entry> importFromFile() {
-        try {
-            String chosen = TinyFileDialogs.tinyfd_openFileDialog(
-                    "Import TinyHUD config", "", null, "JSON config", false);
-            if (chosen == null || chosen.isBlank()) return null;   // cancelled
-            Map<Identifier, HudLayout.Entry> parsed = deserialize(Files.readString(Path.of(chosen)));
-            if (parsed == null || parsed.isEmpty()) {
-                TinyHUD.LOGGER.warn("Imported config from {} had no valid entries", chosen);
-                return null;
+    public static void importFromFile(Consumer<Map<Identifier, HudLayout.Entry>> onImported) {
+        FileDialogs.open("Import TinyHUD config", path -> {
+            try {
+                Map<Identifier, HudLayout.Entry> parsed = deserialize(Files.readString(path));
+                if (parsed == null || parsed.isEmpty()) {
+                    TinyHUD.LOGGER.warn("Imported config from {} had no valid entries", path);
+                    return;
+                }
+                TinyHUD.LOGGER.info("Imported TinyHUD config from {} ({} entries)", path, parsed.size());
+                onImported.accept(parsed);
+            } catch (Exception ex) {
+                TinyHUD.LOGGER.error("Failed to import TinyHUD config", ex);
             }
-            TinyHUD.LOGGER.info("Imported TinyHUD config from {} ({} entries)", chosen, parsed.size());
-            return parsed;
-        } catch (Exception ex) {
-            TinyHUD.LOGGER.error("Failed to import TinyHUD config", ex);
-            return null;
-        }
+        });
     }
 
     // (De)serialization

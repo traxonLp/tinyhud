@@ -29,7 +29,7 @@ displayName="${mod_name}" #mandatory
 displayURL="https://modrinth.com/mod/tinyhud" #optional
 
 # A file name (in the root of the mod JAR) containing a logo for display
-logoFile="tinyhud.png" #optional
+bannerFile="tinyhud.png" #optional
 
 # A text field displayed in the mod UI
 #credits="" #optional

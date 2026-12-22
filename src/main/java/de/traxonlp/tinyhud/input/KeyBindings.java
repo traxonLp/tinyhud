@@ -8,7 +8,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = TinyHUD.MODID, value = Dist.CLIENT)
 public final class KeyBindings {
@@ -17,8 +16,8 @@ public final class KeyBindings {
 
     public static final KeyMapping OPEN_EDITOR = new KeyMapping(
             "key.tinyhud.open_editor",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_H,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_H,
             CATEGORY
     );
 

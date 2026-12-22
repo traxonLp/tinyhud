@@ -1,5 +1,6 @@
 package de.traxonlp.tinyhud.editor;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import de.traxonlp.tinyhud.hud.HudCategory;
 import de.traxonlp.tinyhud.hud.HudElement;
 import de.traxonlp.tinyhud.hud.HudElements;
@@ -12,7 +13,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -51,6 +51,7 @@ public class AddElementMenu {
 
     private final Map<Identifier, HudLayout.Entry> snapshot;
     private final Consumer<HudElement>              onShowElement;
+    private final Consumer<Map<Identifier, HudLayout.Entry>> onImport;
 
     /** Anchor coordinates passed at construction (used for re-clamping on resize). */
     private final int anchorX, anchorY, screenW, screenH;
@@ -65,9 +66,11 @@ public class AddElementMenu {
 
     public AddElementMenu(int anchorX, int anchorY, int screenW, int screenH,
                           Map<Identifier, HudLayout.Entry> snapshot,
-                          Consumer<HudElement> onShowElement) {
+                          Consumer<HudElement> onShowElement,
+                          Consumer<Map<Identifier, HudLayout.Entry>> onImport) {
         this.snapshot      = snapshot;
         this.onShowElement = onShowElement;
+        this.onImport      = onImport;
         this.anchorX       = anchorX;
         this.anchorY       = anchorY;
         this.screenW       = screenW;
@@ -259,7 +262,7 @@ public class AddElementMenu {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (!contains(mouseX, mouseY)) return false;
         // Right-clicks and middle-clicks inside the menu are swallowed but do nothing.
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 
         int rowY = y + PADDING_Y;
 
@@ -284,11 +287,7 @@ public class AddElementMenu {
         }
         rowY += CFG_ROW_H;
         if (mouseY >= rowY && mouseY < rowY + CFG_ROW_H) {
-            Map<Identifier, HudLayout.Entry> imported = HudLayoutStorage.importFromFile();
-            if (imported != null) {
-                snapshot.clear();
-                snapshot.putAll(imported);
-            }
+            HudLayoutStorage.importFromFile(onImport);
             return true;
         }
         rowY += CFG_ROW_H;
@@ -334,7 +333,7 @@ public class AddElementMenu {
     }
 
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_BACKSPACE && !searchQuery.isEmpty()) {
+        if (event.key() == InputConstants.KEY_BACKSPACE && !searchQuery.isEmpty()) {
             int last = searchQuery.offsetByCodePoints(searchQuery.length(), -1);
             searchQuery = searchQuery.substring(0, last);
             reposition();

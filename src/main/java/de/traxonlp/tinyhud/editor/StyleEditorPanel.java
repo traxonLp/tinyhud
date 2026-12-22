@@ -1,5 +1,6 @@
 package de.traxonlp.tinyhud.editor;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import de.traxonlp.tinyhud.hud.HudElement;
 import de.traxonlp.tinyhud.hud.HudElement.FormatOption;
 import de.traxonlp.tinyhud.hud.HudLayout;
@@ -18,7 +19,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -587,7 +587,7 @@ public class StyleEditorPanel {
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (!contains(mouseX, mouseY)) return false;
-        if (button != 0) return true;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
 
         Font font = Minecraft.getInstance().font;
         int rowY = y + PADDING + font.lineHeight + 6;
@@ -797,7 +797,7 @@ public class StyleEditorPanel {
     }
 
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_BACKSPACE) {
+        if (event.key() == InputConstants.KEY_BACKSPACE) {
             if (hasItemPicker && itemSearchFocused) {
                 if (itemSearchQuery.isEmpty()) return false;
                 int last = itemSearchQuery.offsetByCodePoints(itemSearchQuery.length(), -1);
